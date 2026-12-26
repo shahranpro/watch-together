@@ -22,7 +22,7 @@ button.sec{background:#2c2c4c}button:disabled{opacity:.4;cursor:default}
 #stage{display:flex;flex-direction:column;min-height:0}
 #playerwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;flex:none;max-height:55dvh}
 #player,#player iframe{width:100%;height:100%;border:0;display:block}
-#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);background:rgba(0,0,0,.55);font-size:15px}
+#overlay{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);background:rgba(0,0,0,.55);font-size:15px}
 #overlay.hide{display:none}
 #reactions{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .float-emoji{position:absolute;bottom:10px;font-size:34px;animation:floatUp 2.4s ease-out forwards}
@@ -58,6 +58,9 @@ button.sec{background:#2c2c4c}button:disabled{opacity:.4;cursor:default}
   #playerwrap{flex:1;aspect-ratio:auto;max-height:none}
   #side{width:360px;flex:none}
 }
+body.fake-fs header,body.fake-fs #side{display:none}
+body.fake-fs #playerwrap{position:fixed;inset:0;width:100dvw;height:100dvh;aspect-ratio:auto;max-height:none;z-index:40;background:#000}
+body.fake-fs #controls{position:fixed;left:0;right:0;bottom:0;z-index:41;background:rgba(22,22,42,.85)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="shell">
@@ -145,7 +148,7 @@ function showVideo(id,time,play){
     events:{
       onReady:e=>{setOverlay('');if(time)e.target.seekTo(time,true);if(play)e.target.playVideo()},
       onStateChange:e=>{if(e.data===YT.PlayerState.BUFFERING)setOverlay('Buffering…');
-        else if(e.data===YT.PlayerState.PLAYING)setOverlay('');
+        else if(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.CUED||e.data===YT.PlayerState.ENDED)setOverlay('');
         if(applying)return;
         if(e.data===YT.PlayerState.PLAYING)pub({t:'play',id,time:yt.getCurrentTime()});
         if(e.data===YT.PlayerState.PAUSED)pub({t:'pause',id,time:yt.getCurrentTime()})},
@@ -175,9 +178,10 @@ setInterval(()=>{if(yt&&yt.getPlayerState&&yt.getPlayerState()===YT.PlayerState.
 /* Fullscreen + chat toggle */
 document.getElementById('fsbtn').onclick=()=>{
   const el=document.getElementById('playerwrap');
-  if(document.fullscreenElement)document.exitFullscreen();
-  else if(el.requestFullscreen)el.requestFullscreen().catch(()=>toast('Fullscreen is device par nahi chala'));
-  else toast('Fullscreen is browser me available nahi — video ke apne fullscreen button se try karo')};
+  if(document.body.classList.contains('fake-fs')){document.body.classList.remove('fake-fs');return}
+  if(document.fullscreenElement){document.exitFullscreen();return}
+  if(el.requestFullscreen){el.requestFullscreen().catch(()=>document.body.classList.add('fake-fs'))}
+  else document.body.classList.add('fake-fs')};
 let unread=0;
 const badge=document.getElementById('badge');
 document.getElementById('chatToggle').onclick=()=>{
