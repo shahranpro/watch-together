@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watch Together</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#0f0f17;color:#eee}
+header{padding:12px 16px;background:#1a1a2e;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header b{font-size:18px;margin-right:8px}input,button{padding:10px;border-radius:8px;border:1px solid #444;background:#222;color:#fff;font-size:14px}
+button{background:#e91e63;border:0;cursor:pointer;font-weight:bold}button.sec{background:#333}
+#url{flex:1;min-width:200px}#main{display:flex;height:calc(100vh - 64px)}
+#stage{flex:1;display:flex;flex-direction:column}#player{flex:1;background:#000}#player iframe{width:100%;height:100%;border:0}
+#hint{padding:10px;text-align:center;color:#aaa;font-size:13px}
+#side{width:300px;background:#16162a;display:flex;flex-direction:column}
+#msgs{flex:1;overflow-y:auto;padding:12px}#msgs div{margin:6px 0;padding:8px 10px;background:#26264a;border-radius:12px;font-size:14px;word-break:break-word}
+#msgs .me{background:#e91e63;text-align:right}#msgs small{color:#ffb3d1;display:block;font-size:11px}
+#chatbar{display:flex;gap:6px;padding:10px}#chatbar input{flex:1}
+@media(max-width:700px){#main{flex-direction:column}#side{width:100%;height:38%}}
+</style></head><body>
+<header><b>🎬 Watch Together</b>
+<input id="name" placeholder="Your name" style="width:110px">
+<input id="url" placeholder="YouTube link ya koi bhi website link paste karo">
+<button onclick="loadUrl(true)">Play</button>
+<button class="sec" onclick="shareRoom()">Share link</button>
+<span id="room" style="color:#ffb3d1;font-size:13px"></span></header>
+<div id="main"><div id="stage"><div id="player"></div>
+<div id="hint">Dono same link kholo, phir koi bhi YouTube link paste karke Play dabao — dono ke pas ek sath chalegi, pause/seek bhi sync hoga.</div></div>
+<div id="side"><div id="msgs"></div><div id="chatbar"><input id="msg" placeholder="Message..." onkeydown="if(event.key=='Enter')sendChat()"><button onclick="sendChat()">Send</button></div></div></div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+let room=location.hash.slice(1);if(!room){room=Math.random().toString(36).slice(2,8);location.hash=room}
+document.getElementById('room').textContent='Room: '+room;
+let name=localStorage.getItem('wtname')||'';document.getElementById('name').value=name;
+document.getElementById('name').onchange=e=>{name=e.target.value;localStorage.setItem('wtname',name)};
+const client=mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+const topic='watchtogether/'+room;
+client.on('connect',()=>client.subscribe(topic));
+function pub(o){o.from=name||'Guest';client.publish(topic,JSON.stringify(o))}
+let yt=null,ytReady=false,applying=false,currentId=null;
+window.onYouTubeIframeAPIReady=()=>{ytReady=true};
+function ytId(u){let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);return m?m[1]:null}
+function showVideo(id,time,play){
+  currentId=id;document.getElementById('player').innerHTML='<div id="yt"></div>';
+  let make=()=>{yt=new YT.Player('yt',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1,rel:0},
+    events:{onReady:e=>{if(time)e.target.seekTo(time,true);if(play)e.target.playVideo()},
+    onStateChange:e=>{if(applying)return;
+      if(e.data==YT.PlayerState.PLAYING)pub({t:'play',id,time:yt.getCurrentTime()});
+      if(e.data==YT.PlayerState.PAUSED)pub({t:'pause',id,time:yt.getCurrentTime()});}}})};
+  if(ytReady)make();else{let iv=setInterval(()=>{if(ytReady){clearInterval(iv);make()}},300)}
+}
+function loadUrl(send){
+  let u=document.getElementById('url').value.trim();if(!u)return;
+  let id=ytId(u);
+  if(id){showVideo(id,0,true);if(send)pub({t:'video',id})}
+  else{if(!/^https?:\/\//.test(u))u='https://'+u;
+    document.getElementById('player').innerHTML='<iframe src="'+u.replace(/"/g,'')+'" allowfullscreen allow="autoplay;fullscreen"></iframe>';yt=null;
+    if(send)pub({t:'site',u})}
+}
+function shareRoom(){navigator.clipboard&&navigator.clipboard.writeText(location.href);alert('Link copy ho gaya:\n'+location.href)}
+function addMsg(from,text,me){let d=document.createElement('div');if(me)d.className='me';
+  d.innerHTML='<small></small>';d.querySelector('small').textContent=from;d.appendChild(document.createTextNode(text));
+  let m=document.getElementById('msgs');m.appendChild(d);m.scrollTop=m.scrollHeight}
+function sendChat(){let i=document.getElementById('msg');if(!i.value.trim())return;
+  addMsg(name||'Me',i.value,true);pub({t:'chat',text:i.value});i.value=''}
+client.on('message',(tp,payload)=>{let o;try{o=JSON.parse(payload)}catch(e){return}
+  if(o.from===(name||'Guest'))return;
+  if(o.t=='chat')addMsg(o.from,o.text,false);
+  else if(o.t=='video'){document.getElementById('url').value='https://youtube.com/watch?v='+o.id;showVideo(o.id,0,true)}
+  else if(o.t=='site'){document.getElementById('url').value=o.u;loadUrl(false)}
+  else if((o.t=='play'||o.t=='pause')&&yt&&yt.getCurrentTime){
+    if(o.id!==currentId){showVideo(o.id,o.time,o.t=='play');return}
+    applying=true;yt.seekTo(o.time,true);
+    if(o.t=='play')yt.playVideo();else yt.pauseVideo();
+    setTimeout(()=>applying=false,800)}
+});
+</script></body></html>
