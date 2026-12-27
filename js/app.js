@@ -135,7 +135,7 @@ document.getElementById('fsbtn').onclick=()=>{
   const el=document.getElementById('main');
   if(document.body.classList.contains('fake-fs')){document.body.classList.remove('fake-fs');return}
   if(document.fullscreenElement){document.exitFullscreen();return}
-  if(el.requestFullscreen)el.requestFullscreen().catch(()=>document.body.classList.add('fake-fs'));
+  if(el.requestFullscreen)el.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>document.body.classList.add('fake-fs'));
   else document.body.classList.add('fake-fs')};
 
 /* Landscape chat open/close (portrait unaffected: class only styled in landscape) */
@@ -282,8 +282,7 @@ setInterval(()=>{if(yt&&yt.getCurrentTime&&yt.getDuration){
   document.getElementById('seekfill').style.width=(d?c/d*100:0)+'%';
   document.getElementById('playpause').textContent=
     yt.getPlayerState()===YT.PlayerState.PLAYING?'⏸':'▶';
-  try{const t=yt.getVideoData&&yt.getVideoData().title;
-    if(t)document.getElementById('vidtitle').textContent=t}catch(e){}
+  
 }},500);
 /* Keyboard: shrink only local player in portrait */
 msgEl.addEventListener('focus',()=>document.body.classList.add('kb-open'));
