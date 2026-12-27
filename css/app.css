@@ -131,3 +131,6 @@ body.kb-open #centerctl{display:none}
 
 #clicklayer{position:absolute;inset:0;z-index:5;background:transparent}
 #centerctl{z-index:9}
+
+html,body{height:100%;overflow:hidden;position:fixed;inset:0;width:100%}
+#app{height:100dvh}
