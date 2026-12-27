@@ -5,7 +5,7 @@ let room=location.hash.slice(1);
 if(!room){const a=new Uint8Array(12);crypto.getRandomValues(a);
   room=[...a].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
   location.hash=room}
-document.getElementById('room').textContent='Room: '+room.slice(0,6)+'…';
+document.getElementById('roomid').textContent=room;
 document.getElementById('roomcode').textContent='#'+room.slice(0,6);
 let name=localStorage.getItem('wtname')||'';
 const nameEl=document.getElementById('name');nameEl.value=name;
@@ -72,7 +72,7 @@ function ensurePlayer(){
   if(yt||!ytReady)return;
   document.getElementById('player').innerHTML='<div id="yt"></div>';
   yt=new YT.Player('yt',{width:'100%',height:'100%',
-    playerVars:{playsinline:1,rel:0,fs:0},
+    playerVars:{playsinline:1,rel:0,fs:0,controls:0,disablekb:1},
     events:{onReady:()=>{if(pendingLoad){const p=pendingLoad;pendingLoad=null;applyVideo(p)}},
       onStateChange:onState,
       onError:()=>setOverlay('Ye video yahan nahi chal sakti (embed band / link galat)')}});
@@ -256,3 +256,35 @@ fitViewport();
 startMqtt();
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* Drawer */
+document.getElementById('menubtn').onclick=()=>document.body.classList.add('drawer-open');
+document.getElementById('closedrawer').onclick=()=>document.body.classList.remove('drawer-open');
+document.getElementById('scrim').onclick=()=>document.body.classList.remove('drawer-open');
+document.getElementById('playbtn').addEventListener('click',()=>document.body.classList.remove('drawer-open'));
+/* Own controls */
+function fmt(s){s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return (h?h+':':'')+m+':'+String(x).padStart(2,'0')}
+function seekBy(d){if(!yt||!yt.getCurrentTime)return;leader=true;
+  const t=Math.max(0,yt.getCurrentTime()+d);yt.seekTo(t,true);
+  pub({t:yt.getPlayerState()===YT.PlayerState.PLAYING?'play':'pause',id:currentId,time:t})}
+document.getElementById('back10').onclick=()=>seekBy(-10);
+document.getElementById('fwd10').onclick=()=>seekBy(10);
+document.getElementById('playpause').onclick=()=>{if(!yt)return;
+  if(yt.getPlayerState()===YT.PlayerState.PLAYING)yt.pauseVideo();else yt.playVideo()};
+document.getElementById('seekbar').addEventListener('pointerdown',e=>{
+  if(!yt||!yt.getDuration)return;const r=e.currentTarget.getBoundingClientRect();
+  const t=(e.clientX-r.left)/r.width*yt.getDuration();leader=true;yt.seekTo(t,true);
+  pub({t:yt.getPlayerState()===YT.PlayerState.PLAYING?'play':'pause',id:currentId,time:t})});
+setInterval(()=>{if(yt&&yt.getCurrentTime&&yt.getDuration){
+  const c=yt.getCurrentTime(),d=yt.getDuration();
+  document.getElementById('time').textContent=fmt(c)+' / '+fmt(d);
+  document.getElementById('seekfill').style.width=(d?c/d*100:0)+'%';
+  document.getElementById('playpause').textContent=
+    yt.getPlayerState()===YT.PlayerState.PLAYING?'⏸':'▶';
+  try{const t=yt.getVideoData&&yt.getVideoData().title;
+    if(t)document.getElementById('vidtitle').textContent=t}catch(e){}
+}},500);
+/* Keyboard: shrink only local player in portrait */
+msgEl.addEventListener('focus',()=>document.body.classList.add('kb-open'));
+msgEl.addEventListener('blur',()=>setTimeout(()=>document.body.classList.remove('kb-open'),150));
