@@ -287,3 +287,17 @@ setInterval(()=>{if(yt&&yt.getCurrentTime&&yt.getDuration){
 /* Keyboard: shrink only local player in portrait */
 msgEl.addEventListener('focus',()=>document.body.classList.add('kb-open'));
 msgEl.addEventListener('blur',()=>setTimeout(()=>document.body.classList.remove('kb-open'),150));
+
+/* Center controls like WhatsApp player */
+let ctlTimer;
+function showCtl(){const w=document.getElementById('playerwrap');w.classList.remove('hide-ctl');
+  clearTimeout(ctlTimer);ctlTimer=setTimeout(()=>w.classList.add('hide-ctl'),3000)}
+document.getElementById('playerwrap').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')||e.target.closest('#seekbar'))return;showCtl()});
+document.getElementById('cback').onclick=e=>{e.stopPropagation();seekBy(-10);showCtl()};
+document.getElementById('cfwd').onclick=e=>{e.stopPropagation();seekBy(10);showCtl()};
+document.getElementById('cplay').onclick=e=>{e.stopPropagation();
+  document.getElementById('playpause').click();showCtl()};
+setInterval(()=>{if(yt&&yt.getPlayerState)document.getElementById('cplay').textContent=
+  yt.getPlayerState()===YT.PlayerState.PLAYING?'⏸':'▶'},500);
+showCtl();
