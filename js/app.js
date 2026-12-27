@@ -292,7 +292,7 @@ msgEl.addEventListener('blur',()=>setTimeout(()=>document.body.classList.remove(
 let ctlTimer;
 function showCtl(){const w=document.getElementById('playerwrap');w.classList.remove('hide-ctl');
   clearTimeout(ctlTimer);ctlTimer=setTimeout(()=>w.classList.add('hide-ctl'),3000)}
-document.getElementById('playerwrap').addEventListener('pointerdown',e=>{
+document.getElementById('clicklayer').addEventListener('pointerdown',e=>{
   if(e.target.closest('button')||e.target.closest('#seekbar'))return;showCtl()});
 document.getElementById('cback').onclick=e=>{e.stopPropagation();seekBy(-10);showCtl()};
 document.getElementById('cfwd').onclick=e=>{e.stopPropagation();seekBy(10);showCtl()};
