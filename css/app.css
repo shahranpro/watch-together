@@ -108,3 +108,14 @@ body.kb-open #controls,body.kb-open #seekbar,body.kb-open #vidtitle{display:none
   body.kb-open #playerwrap{max-height:none;height:100%}
   body.kb-open #controls,body.kb-open #seekbar{display:flex}
 }
+
+#controls{position:absolute;left:0;right:0;bottom:18px;z-index:10;background:transparent;padding:6px 10px}
+#controls button{background:rgba(20,20,35,.65);backdrop-filter:blur(6px)}
+#seekbar{position:absolute;left:0;right:0;bottom:0;z-index:10;background:transparent;padding:0 10px;height:18px}
+#vidtitle{display:none}
+body.kb-open #controls,body.kb-open #seekbar{display:none}
+@media (orientation:landscape) and (max-height:600px){
+  #controls{bottom:22px;left:0}
+  #seekbar{bottom:2px}
+  body.kb-open #controls{display:flex}
+}
