@@ -128,3 +128,6 @@ body.kb-open #controls,body.kb-open #seekbar{display:none}
 #playerwrap.hide-ctl #centerctl,#playerwrap.hide-ctl #controls,#playerwrap.hide-ctl #seekbar{opacity:0;pointer-events:none}
 #controls{transition:opacity .25s} #seekbar{transition:opacity .25s}
 body.kb-open #centerctl{display:none}
+
+#clicklayer{position:absolute;inset:0;z-index:5;background:transparent}
+#centerctl{z-index:9}
