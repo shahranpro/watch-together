@@ -77,3 +77,34 @@ body.fake-fs #main{position:fixed;inset:0;height:100dvh;z-index:40;background:#0
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body.fake-fs #playerwrap{flex:1;aspect-ratio:auto;max-height:none;height:100%}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+header{justify-content:space-between;flex-wrap:nowrap}
+.logo{position:absolute;left:50%;transform:translateX(-50%)}
+header{position:relative}
+#status{margin-left:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(320px,85vw);background:#1a1a30;z-index:70;
+  transform:translateX(-105%);transition:transform .22s ease;padding:16px;display:flex;flex-direction:column;gap:12px;
+  padding-top:calc(16px + env(safe-area-inset-top))}
+body.drawer-open #drawer{transform:none}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:65;display:none}
+body.drawer-open #scrim{display:block}
+#drawerhead{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+#drawer label{font-size:13px;color:var(--muted)}
+#roomid{font-size:15px;color:#c4b5fd;word-break:break-all}
+#seekbar{height:22px;display:flex;align-items:center;padding:0 14px;cursor:pointer;background:var(--panel)}
+#seekbar::before{content:'';position:absolute}
+#seekfill{height:4px;background:var(--accent);border-radius:2px;width:0;position:relative}
+#seekbar{background:linear-gradient(#3a3a5c,#3a3a5c) center/100% 4px no-repeat,var(--panel);margin:0 0}
+#vidtitle{padding:4px 14px 10px;font-weight:700;background:var(--panel);min-height:20px}
+#time{font-size:13px;color:var(--muted);white-space:nowrap}
+/* Keyboard open (portrait): only MY player shrinks to mini card, partner unaffected */
+body.kb-open #playerwrap{max-height:120px;aspect-ratio:auto;height:120px}
+body.kb-open #controls,body.kb-open #seekbar,body.kb-open #vidtitle{display:none}
+@media (orientation:landscape) and (max-height:600px){
+  header{display:flex;background:transparent;position:absolute;top:0;left:0;right:0;z-index:35}
+  #controls{bottom:64px;left:10px}
+  #seekbar{position:absolute;left:0;right:0;bottom:40px;z-index:20;background:transparent}
+  #vidtitle{display:none}
+  body.kb-open #playerwrap{max-height:none;height:100%}
+  body.kb-open #controls,body.kb-open #seekbar{display:flex}
+}
