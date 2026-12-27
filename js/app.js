@@ -301,3 +301,12 @@ document.getElementById('cplay').onclick=e=>{e.stopPropagation();
 setInterval(()=>{if(yt&&yt.getPlayerState)document.getElementById('cplay').textContent=
   yt.getPlayerState()===YT.PlayerState.PLAYING?'⏸':'▶'},500);
 showCtl();
+
+/* iPhone keyboard: app height follows visual viewport, no jump */
+function fitVV(){const vv=window.visualViewport;if(!vv)return;
+  const app=document.getElementById('app');
+  app.style.height=vv.height+'px';
+  app.style.transform='translateY('+vv.offsetTop+'px)';
+  window.scrollTo(0,0)}
+if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);
+  visualViewport.addEventListener('scroll',fitVV);fitVV()}
