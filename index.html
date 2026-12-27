@@ -11,13 +11,19 @@
 <link rel="stylesheet" href="css/app.css"></head><body>
 <div id="shell">
 <header>
-  <span class="logo">🎬 Watch Together</span>
-  <span id="room"></span><span id="status" class="off">● connecting…</span>
-  <input id="name" placeholder="Your name" aria-label="Your name">
-  <input id="url" placeholder="YouTube / website link paste karo" aria-label="Video link">
-  <button id="playbtn" aria-label="Play">Play</button>
-  <button class="sec" id="sharebtn" aria-label="Share link">Share</button>
+  <button class="sec" id="menubtn" aria-label="Menu">☰</button>
+  <span class="logo">Watch Together</span>
+  <span id="status" class="off">● connecting…</span>
 </header>
+<div id="drawer">
+  <div id="drawerhead"><b>Menu</b><button class="sec" id="closedrawer" aria-label="Close menu">✕</button></div>
+  <label>Room ID</label><div id="roomid"></div>
+  <label>Your name</label><input id="name" placeholder="Your name" aria-label="Your name">
+  <label>Video link</label><input id="url" placeholder="YouTube / website link paste karo" aria-label="Video link">
+  <button id="playbtn" aria-label="Play">Play</button>
+  <button class="sec" id="sharebtn" aria-label="Share link">Share link</button>
+</div>
+<div id="scrim"></div>
 <div id="main">
   <div id="stage">
     <div id="playerwrap">
@@ -26,9 +32,15 @@
       <button id="tapplay">▶ Tap to play</button>
     </div>
     <div id="controls">
+      <button class="sec" id="back10" aria-label="Back 10 seconds">↺10</button>
+      <button class="sec" id="playpause" aria-label="Play or pause">▶</button>
+      <button class="sec" id="fwd10" aria-label="Forward 10 seconds">10↻</button>
+      <span id="time">0:00 / 0:00</span>
       <span class="spacer"></span>
       <button class="sec" id="fsbtn" aria-label="Fullscreen">⛶</button>
     </div>
+    <div id="seekbar"><div id="seekfill"></div></div>
+    <div id="vidtitle"></div>
   </div>
   <button id="chatFab" aria-label="Open chat">💬 Chat <span id="badge"></span></button>
   <div id="side">
