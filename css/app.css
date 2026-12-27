@@ -119,3 +119,12 @@ body.kb-open #controls,body.kb-open #seekbar{display:none}
   #seekbar{bottom:2px}
   body.kb-open #controls{display:flex}
 }
+
+#centerctl{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;gap:13vw;
+  background:rgba(0,0,0,.25);transition:opacity .25s}
+#centerctl button{background:transparent;color:#fff;font-size:44px;position:relative;padding:10px;line-height:1}
+#centerctl button span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;padding-top:4px}
+#cplay{font-size:52px}
+#playerwrap.hide-ctl #centerctl,#playerwrap.hide-ctl #controls,#playerwrap.hide-ctl #seekbar{opacity:0;pointer-events:none}
+#controls{transition:opacity .25s} #seekbar{transition:opacity .25s}
+body.kb-open #centerctl{display:none}
