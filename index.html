@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Watch Together</title>
-<link rel="stylesheet" href="css/app.css?v=9"></head><body>
+<link rel="stylesheet" href="css/app.css?v=10"></head><body>
 <div id="shell">
 <header>
   <button class="sec" id="menubtn" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -38,7 +38,7 @@
       </div>
       <div id="controls">
         <button id="heartbtn" aria-label="Favourite" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9z"/></svg></button>
-        <div id="timerow"><span id="time">—</span><span id="timeTotal">LIVE</span></div>
+        <div id="timerow"><span id="time">—</span><span id="timeTotal"></span></div>
         <!-- legacy ids kept for JS compatibility, visually hidden -->
         <button class="sec legacy" id="back10" aria-label="Back 10 seconds" tabindex="-1">↺10</button>
         <button class="sec legacy" id="playpause" aria-label="Play or pause" tabindex="-1">▶</button>
@@ -83,4 +83,4 @@
 <div id="toast"></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="js/app.js?v=9"></script></body></html>
+<script src="js/app.js?v=10"></script></body></html>
