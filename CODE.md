@@ -1,0 +1,292 @@
+# Watch Together — Code ki poori detail
+
+Ye file batati hai ke app kya hai, code kesay kaam karta hai, har file me kya hai,
+sync/encryption/chat/player/keyboard/landscape kesay chalte hain, aur is redesign
+(Sections 2–9) me kya kya change hua. Aakhir me testing checklist hai — jo cheez
+real phone par test nahi hui, wo saaf likhi hai.
+
+Live app: https://shahranpro.github.io/watch-together/
+Repo: shahranpro/watch-together (GitHub Pages, free hosting)
+
+---
+
+## 1. App kya hai
+
+Do log ek hi link kholte hain, ek YouTube video (ya koi website link) paste karte
+hain, video dono ke phone par ek sath sync me chalti hai (play/pause/seek dono
+taraf se), aur neeche/side me chat hoti hai. Koi account nahi, koi apna server
+nahi, koi kharcha nahi. Link ke aakhir me `#roomcode` hota hai — jis ke paas
+link hai, wahi room me aa sakta hai.
+
+Stack: plain HTML + CSS + vanilla JavaScript, PWA (Add to Home Screen se app
+ban jati hai), MQTT over WebSocket (chat/sync messages), AES-GCM encryption.
+Koi framework nahi, koi build step nahi — files seedha browser me chalti hain,
+is liye 2GB RAM wale phone (Oppo A3s jaisay) par bhi halki chalti hai.
+
+## 2. Files — har file ka kaam
+
+| File | Kaam |
+|---|---|
+| `index.html` | Page ka dhacha: header, side menu (drawer), video player area, title row, bottom sheet (tabs, chat, Recently Watched, GIF picker, message box) |
+| `css/app.css` | Saara design: colors, portrait layout, keyboard-open mini card, landscape (`body.land`), chat rows, recent cards |
+| `js/app.js` | Saara behaviour: room, encryption, MQTT, player, sync, chat, Recently Watched, GIF, keyboard handler, landscape detect |
+| `sw.js` | Service worker: app shell cache (offline khulna, tez load). Cache naam ab `wt-v2` |
+| `manifest.webmanifest` | PWA manifest: naam, icon, standalone display (Add to Home Screen) |
+| `icon.svg` | App icon (purple play button) |
+| `README.md` | Project ki mukhtasir detail |
+| `CODE.md` | Ye file — code ki poori detail |
+
+`index.html` me CSS/JS `?v=5` ke sath load hote hain taake purani cached file
+na chale jab naya version aaye.
+
+## 3. Room system
+
+- Link ka hash hissa (`#...`) hi room code hai. Agar link me code na ho to
+  `crypto.getRandomValues` se 16 characters ka naya random code banta hai aur
+  URL me lag jata hai. Purane chhote codes (masalan `#cgp1kd`) ab bhi chalte hain.
+- Room code side menu me poora aur chat header me pill me chhota (`#cgp1kd`)
+  dikhta hai.
+- Share button link copy karta hai; wahi link doosre ko bhejna hai.
+
+## 4. Encryption (privacy)
+
+Chat aur sync messages public MQTT broker se guzarte hain, lekin **encrypted**
+hote hain, taake broker ya koi aur parh na sake:
+
+- Room code se SHA-256 ke zariye do alag cheezein banti hain:
+  `wt-key:<code>` se AES-GCM ki encryption key, aur `wt-topic:<code>` se MQTT
+  topic ka naam. Asli room code kabhi server ko nahi jata.
+- Har message JSON ban kar AES-GCM se encrypt hota hai (har dafa naya random
+  12-byte IV), phir base64 me `iv.ciphertext` ki shakal me publish hota hai.
+- Doosri taraf wahi key se decrypt hota hai. Galat room wala message decrypt
+  hi nahi ho sakta, chup chaap ignore ho jata hai.
+
+Matlab: link jis ke paas hai, sirf wahi chat parh sakta hai. Link kisi aur ko
+mat do.
+
+## 5. MQTT aur message types
+
+Broker: `wss://broker.emqx.io:8084/mqtt` (free public broker, WebSocket).
+Har message me `from` (naam) aur `cid` (is device ki pehchan) hota hai; apne
+hi messages wapas aayein to ignore ho jate hain.
+
+| Type | Matlab |
+|---|---|
+| `join` | Main room me aaya (sirf pehli dafa) |
+| `here` | Jawab: main pehle se online hoon |
+| `chat` | Chat message (`id`, `text`, `gif`, `ts`) |
+| `ack` | Message mil gaya (resend rokne ke liye) |
+| `typing` | Doosra likh raha hai |
+| `video` | Nayi YouTube video lagao (`id`, `time`, `playing`) |
+| `site` | Website link lagao |
+| `state-req` | Jo chal raha hai us ki halat bhejo (join/app-switch par) |
+| `state` | Jawab: ye video, is time par, play/pause |
+| `sync` | Leader har 5 second me apna time bhejta hai |
+| `play` / `pause` | Play/pause is time par |
+| `ping` | Har 15 second me "main online hoon" |
+
+Partner 40 second tak koi message na bheje to "offline ho gaya" ki line chat
+me aa jati hai. Connection ki halat header ke right side chhote dot se pata
+chalti hai: hara = connected, laal = offline/reconnecting.
+
+## 6. Video player aur sync
+
+- YouTube ki official IFrame API use hoti hai. Ek hi player instance banta hai;
+  nayi video `loadVideoById` (play) ya `cueVideoById` (pause halat me join) se
+  lagti hai. Player/iframe kabhi DOM me move ya dobara create nahi hota —
+  layout changes sirf CSS/class se hote hain, warna video reload ho jati.
+- YouTube ke apne controls band hain (`controls:0`); upar hamare controls hain:
+  beech me ↺10 / play-pause / 10↻, neeche heart, time row (HH:MM:SS), aur
+  purple progress bar. Progress bar tap aur drag dono se seek hoti hai; seek
+  ka message sirf chhorne (release) par ek dafa jata hai.
+- Video par tap = controls show/hide. 3 second baad khud chhup jate hain,
+  lekin pause halat me ya seek drag karte waqt nahi chhupte. Chhupe hon to
+  sirf ☰ menu button rehta hai (landscape me side icons bhi).
+- Video ka naam title row me aata hai (`yt.getVideoData().title`), neeche
+  source (YouTube ya website ka domain), right side fullscreen button.
+  Duration na ho to time row me `—` aur `LIVE` dikhta hai.
+- Autoplay block ho jaye (browser ki policy) to "Tap to play" button aata hai.
+  Buffering/error par chhota overlay message aata hai.
+- Website link (YouTube ke ilawa) iframe me khulta hai; kuch sites (Netflix
+  waghera) embed allow nahi kartin, wo nahi chalengi.
+- Fullscreen poore wrapper (video+chat) par lagta hai aur screen ko landscape
+  rotate karne ki koshish hoti hai. iPhone Safari par asli fullscreen nahi
+  hota, wahan CSS fake-fullscreen chalta hai.
+
+### Sync ka tareeqa
+
+- Jo aakhri action kare (play/pause/seek/nayi video), wahi "leader" banta hai.
+  Sirf leader har 5 second me `sync` bhejta hai.
+- Doosri taraf farq (drift) 2 second se zyada ho tabhi seek hota hai, warna
+  video ko chhera nahi jata (jhatke nahi aate).
+- Remote command par `suppressUntilState` lag jata hai: jab tak player us
+  halat tak na pohanchay, apne state-change events wapas publish nahi hote —
+  is se echo/loop nahi banta.
+- Pause halat me join karne wala `cueVideoById` se sahi time par rukta hai,
+  khud play nahi hota. Pause me seek bhi sync hoti hai.
+- App switch karke wapas aane par `state-req` jaata hai aur halat dobara
+  mil jati hai.
+
+## 7. Chat
+
+- Messages bubbles me nahi, reference style rows me hain: left par 46px gol
+  avatar (naam ka pehla harf), pehli line me naam + time + ⋯ menu, doosri
+  line me message. Apna message "You" naam ke sath halki purple background par.
+- ⋯ menu: **Copy** aur **Delete for me** (sirf apni taraf se delete hota hai).
+- History phone par hi save hoti hai (`localStorage`, key `wtchat:<room>`,
+  aakhri 200 messages) — refresh ke baad bhi chat rehti hai.
+- Har message ki unique ID hoti hai. Doosra `ack` bhejta hai; ack na aaye to
+  message har 8 second me dobara bheja jata hai, aur ID ki wajah se duplicate
+  nahi banta. Net band ho kar khule to bhi pending messages chale jate hain.
+- Naya message aaye aur tum neeche ke qareeb (120px ke andar) ho to chat khud
+  neeche scroll hoti hai; upar parh rahe ho to "↓ Naya message" chip aata hai.
+  Apna message hamesha neeche le jata hai.
+- Typing indicator ki jagah pehle se reserved hai, layout upar-neeche nahi hota.
+- Message box: gol pill textarea (16px font, taake iPhone zoom na kare),
+  left par GIF button, right par 49px purple gol send button. Send/GIF dabane
+  par keyboard band nahi hota (`preventDefault` on pointerdown).
+- Landscape me chat band ho aur message aaye to chat icon par unread badge
+  banta hai.
+
+### GIF
+
+GIF button aur picker bana hua hai (KLIPY API ke hisaab se — Tenor API band ho
+chuki hai), lekin `GIF_KEY` abhi khaali hai, is liye button dabane par toast
+aata hai "GIF key abhi nahi lagi". Key lagani ho to klipy.com se free API key
+le kar `js/app.js` me `const GIF_KEY = ''` me daal do; phir picker sheet ke
+andar khulega, search + grid ke sath, aur GIF chat me image ki tarah jayega
+(message me `gif` field; history aur resend me bhi shamil hai). Sirf https
+GIF URLs load hoti hain.
+
+## 8. Recently Watched
+
+- Bottom sheet me do tabs hain: **Chat** aur **Recently Watched**. (Video chat,
+  Members, Playlist jaan boojh kar nahi hain.)
+- Jo video lage (tum lagao ya partner), wo list me save ho jati hai
+  (`localStorage`, key `wtrecent:<room>`, zyada se zyada 50; favourite kabhi
+  trim nahi hotay). Wahi video dobara lage to duplicate nahi banta, upar aa
+  jata hai.
+- Har card: left thumbnail (YouTube ki `mqdefault.jpg`) purple progress line
+  ke sath, right naam (2 lines tak), source + kitni dair pehle, aur
+  position/duration. Sath heart (favourite) aur ✕ (remove).
+- Position har 5 second me update hoti hai. Card par tap karne se video wahi
+  se resume hoti hai aur partner ko bhi sync ho jati hai.
+- Order: favourites pehle, phir nayi se purani. "Clear all" button hai jo
+  pehle confirm maangta hai (dobara dabana parta hai); favourites bach jate hain.
+- Khaali ho to "Abhi koi video nahi dekhi" likha aata hai.
+- Player par heart dabane se current video favourite ho jati hai (bhara hua
+  purple heart).
+
+## 9. Keyboard — glitch fix (sab se important hissa)
+
+Purana code me do keyboard handlers thay aur ek (`fitVV`) aise element (`#app`)
+ko dhoondta tha jo hai hi nahi — wo har dafa error deta tha, is liye iPhone par
+chat box keyboard ke peeche chhup jata tha aur page jump karta tha. Ab **ek hi
+handler** hai: `fitKeyboard()`.
+
+- `visualViewport` ke resize/scroll, orientation change, aur message box ke
+  focus/blur par chalta hai; `requestAnimationFrame` se throttle hota hai.
+- Poori screen ki height (`fullH`) sirf tab yaad rakhi jati hai jab koi input
+  focused na ho; rotate par reset ho jati hai.
+  Keyboard ki height = `fullH - visualViewport.height`.
+- `#shell` ko `translateY(visualViewport.offsetTop)` milta hai aur
+  `window.scrollTo(0,0)` hota hai — page jump nahi karta.
+- **Portrait:** shell ki height visual viewport jitni ho jati hai, chat box
+  keyboard ke bilkul upar rehta hai. Video ek chhota card ban jata hai
+  (176×99, chhote phone par 128×72) left side par, sath naam/source/time —
+  video chalti rehti hai, reload nahi hoti. Ye sirf **tumhare** phone par hota
+  hai; guest ki video waisi hi chalti hai.
+- **Landscape:** shell ki height poori rehti hai, video bilkul nahi hilti;
+  sirf chat panel ka neeche wala hissa keyboard ke upar ruk jata hai, aur
+  typing ke doran tab bar/panel header chhup jate hain taake messages dikhein.
+- Video/mini card par tap ya khaali chat area par tap = keyboard band.
+  Messages scroll karne se band nahi hota.
+- Side menu ke inputs me likhne se chat wala keyboard layout trigger nahi hota.
+
+## 10. Landscape aur rotation
+
+- `screen.orientation.type` se pata chalta hai ke phone landscape hai ya nahi
+  (chhoti side 600px se kam ho to phone mana jata hai); body par `land` class
+  lagti hai. CSS orientation media queries par bharosa nahi kiya gaya, kyunke
+  keyboard khulne par kuch browsers unhe galat trigger kar dete hain.
+- Landscape me video poori screen, chat us ke **upar** right side par
+  translucent blur panel ki shakal me (width `clamp(280px,42vw,380px)`),
+  300ms slide animation ke sath. Right kinare par patli rail hai: upar chat
+  toggle icon (panel khula ho to right hissa bhara hua, band ho to khaali,
+  unread badge ke sath), neeche fullscreen icon.
+- Controls (heart/time/progress) neeche-left rehte hain; panel khula ho to
+  wo sirf khaali jagah use karte hain. Auto-hide hota hai, lekin chat panel
+  nahi chhupta.
+- Rotate karne par video chalti rehti hai (reload nahi), likha hua draft,
+  chat scroll, active tab aur panel ki halat sab barqarar rehte hain.
+- Notch/Dynamic Island ke safe-area dono taraf respect hote hain.
+- Desktop (bari screen) par purana side-by-side layout hai: video left, chat
+  right 380px.
+
+## 11. Side menu (drawer) — jo nahi chhera gaya
+
+☰ button se khulne wala menu bilkul pehle jaisa hai: wahi design, wahi
+contents aur order (Room ID, Your name, Video link, Play, Share link), wahi
+width aur slide animation, wahi IDs. Sirf ☰ button saaf white icon ban gaya
+hai. Naam `localStorage` me `wtname` key se save hota hai.
+
+## 12. Is redesign me kya change hua (section by section)
+
+- **Section 2 (na chhero):** side menu, sync engine, crypto, MQTT message
+  types, localStorage keys (`wtname`, `wtchat:<room>`) — sab waisay ke waisay.
+  Saare purane element IDs barqarar hain (check kiya gaya: koi ID missing nahi).
+- **Section 3 (colors):** naya palette — page kala `#000`, sheet `#0e0f11`,
+  tab/input `#1d1e20`, active tab `#342b4b`, accent `#8b5cf6`, muted
+  `#8e8e93`. Icons inline SVG, thin white line style. Touch target kam se kam 44px.
+- **Section 4 (portrait):** header video ke upar (☰ left, "Watch Together"
+  center, connection dot right), video area `clamp(200px,31dvh,300px)`,
+  title row (naam/source/fullscreen), bottom sheet gol corners ke sath:
+  drag handle, Chat + Recently Watched tabs, panel header (room pill + share).
+- **Section 5 (player):** heart, HH:MM:SS time row, drag wali progress bar
+  (seek sirf release par publish), center controls, tap-toggle + 3s auto-hide,
+  pause/drag par controls rehte hain. Purani neeche wali buttons row hata di
+  gayi (us ke IDs JS compatibility ke liye hidden rakhe hain).
+- **Section 6 (chat):** bubble-free rows, 46px avatar, "You", ⋯ menu
+  (Copy/Delete for me), GIF button + picker (key khaali = toast), smooth
+  scroll + "Naya message" chip, typing ki reserved jagah.
+- **Section 7 (Recently Watched):** poora naya — save/resume/favourite/remove/
+  clear-all, jaisa upar section 8 me likha hai.
+- **Section 8 (keyboard):** toota hua `fitVV` aur purana `fitViewport` delete;
+  ek hi `fitKeyboard()` handler; portrait mini card; landscape panel keyboard
+  ke upar; send/GIF par keyboard band nahi hota.
+- **Section 9 (landscape):** `body.land` detection, chat overlay panel, right
+  rail (chat toggle + fullscreen), controls khaali jagah me, safe-areas.
+- **Version:** CSS/JS `?v=5`, service worker cache `wt-v2`.
+
+## 13. Testing checklist — sach wali report
+
+Code level par jo check hua:
+
+- ✅ `node --check js/app.js` — syntax theek hai.
+- ✅ Saare purane element IDs mojood hain (script se compare kiya).
+- ✅ Side menu ka HTML purane se bilkul identical hai (script se compare kiya).
+- ✅ Sync/crypto/MQTT ke nishan (`wt-key:`, broker, `suppressUntilState`,
+  message types) pehle jitne hi hain — engine nahi chhera gaya.
+- ✅ Video chat / Members / Playlist kahin nahi hain.
+- ✅ `?v=5` aur `wt-v2` lag gaye.
+
+Real device par **test nahi hua** (ye Shahran ko khud test karna hai):
+
+- ⏳ iPhone par keyboard 10 dafa kholna/band karna — jump/gap nahi hona chahiye.
+- ⏳ Landscape me keyboard — video nahi hilni chahiye.
+- ⏳ 5 messages jaldi jaldi bhejna — keyboard khula rehna chahiye.
+- ⏳ Typing aur playing ke doran rotate karna.
+- ⏳ Do phones par play/pause/seek/naya link sync.
+- ⏳ Recently Watched se resume sahi time par.
+- ⏳ Chhote sizes (320 wide, iPhone SE, Android 360×800) aur Add to Home
+  Screen mode.
+- ⏳ GIF — key lagne ke baad hi test hoga.
+
+## 14. Aage kabhi chahiye ho to
+
+- GIF key lagana (upar section 7 dekho).
+- Apni movie file (mp4) chalana: HTML ka `<video>` tag lag sakta hai; YouTube
+  ke liye iframe hi rahega, YouTube apni file nahi deta.
+- Proper bari app (React/Next.js + apna Node server) tab sochna jab users
+  bohat zyada hon ya Play Store par dalna ho; abhi ke use ke liye yehi halki
+  web app sahi hai.
