@@ -325,7 +325,7 @@ function updatePlayerUI(){
     try{const t=yt.getVideoData&&yt.getVideoData().title;
       if(t){document.getElementById('vidtitle').textContent=t;
         document.getElementById('minititle').textContent=t;updateRecentTitle(t,d)}}catch(e){}
-  }else{timeEl.textContent='—';totEl.textContent='LIVE'}
+  }else{timeEl.textContent='—';totEl.textContent=''}
   if(yt&&yt.getPlayerState){
     const playing=yt.getPlayerState()===YT.PlayerState.PLAYING;
     document.getElementById('playpause').textContent=playing?'❚❚':'▶';
