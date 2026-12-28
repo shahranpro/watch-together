@@ -336,3 +336,26 @@ Source: `watch-together-fix-prompt.json`. `?v=5` → `?v=6`.
 keyboard dono orientations me, send khule/band keyboard ke sath, landscape
 chat 5 dafa kholna/band karna, aur do phones par bubbles + shared Recently
 Watched Shahran ko khud check karna hai.
+
+## 16. Layout fix — chat kabhi video ko cover nahi karti (28 Dec 2026)
+
+Prompt: `watch-together-layout-prompt.json`. Sirf CSS + `?v=6` → `?v=7`; JS, IDs, side menu, sync, encryption, WhatsApp chat nahi chhere. Iframe move/reload nahi hota, sirf body classes (`writing`, `land`, `chat-closed`) layout badalti hain.
+
+### Portrait, keyboard khula (`body.writing`)
+- Video top par poori width, 16:9: height `min(56.25vw, visible height - 128px - safe-area top)` (`--vvh` visualViewport se aata hai). Poori video nazar aati hai, chat us ke upar nahi aati.
+- Messages + message box upar tabs (Chat / Recently Watched) wali jagah par aa jate hain.
+- Hide: header, tabs, panel header, drag handle, title row, player controls, center controls, seek bar.
+- Compact: chhoti bubble padding, time text ke sath ek line me (float), ⋯ button hide, message box/GIF/send 40px.
+- Keyboard band = normal layout tabs ke sath wapas.
+
+### Landscape (`body.land`) — side by side
+- Purana overlay/blur/offset khatam. Video left (flex:1), chat right normal flex column, width `clamp(250px,34vw,330px)`, solid dark background, absolute nahi.
+- Chat band (`chat-closed`) = panel `display:none`, video poori width.
+- Toggle button video area ke top-right corner par (panel khula ho to panel se pehle, band ho to screen ke right par).
+- Fullscreen video ke bottom-right, seek bar ke upar. Video title block hide hai taake heart se na takraye; heart/time/seek/center buttons video area ke andar hi rehte hain.
+- Header sirf video area ke upar; title/green dot toggle aur panel se door (right offset).
+- Panel: tabs 40px, text ek line, icons nahi; panel header hide (messages ko zyada jagah); list scroll, message box neeche; safe-area right/bottom respect.
+- Typing: shell visualViewport jitna hota hai, is liye chat/message box keyboard ke upar rehte hain aur video left par uncovered rehti hai.
+
+### Testing
+Code level: `node --check` OK. Real iPhone par test nahi hua — Shahran ko check karna hai: portrait keyboard me poori video + typed text, chhota phone 375x667, landscape 812x375 overlap/chat toggle, rotate par video reload na ho, side menu pehle jaisa.
