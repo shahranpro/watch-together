@@ -51,13 +51,18 @@ header>*{pointer-events:auto}
 #seekbar{position:absolute;left:19px;right:19px;bottom:0;height:24px;z-index:11;display:flex;align-items:center;cursor:pointer;touch-action:none;transition:opacity .25s;
 background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) center/100% 4px no-repeat}
 #seekfill{height:4px;background:var(--accent);border-radius:2px;width:0}
-#playerwrap.hide-ctl #centerctl,#playerwrap.hide-ctl #controls,#playerwrap.hide-ctl #seekbar{opacity:0;pointer-events:none}
+#playerwrap.hide-ctl #centerctl,#playerwrap.hide-ctl #controls,#playerwrap.hide-ctl #seekbar,#playerwrap.hide-ctl #fsbtn{opacity:0;pointer-events:none}
+header{transition:opacity .25s}
+body.ctl-hidden header{opacity:0;pointer-events:none}
+body.ctl-hidden header>*{pointer-events:none}
+#clearRecent{align-self:flex-end;margin:6px 20px 0;background:transparent;padding:4px 8px;min-height:36px}
 #miniinfo{display:none}
-#titlerow{display:flex;align-items:center;gap:10px;padding:10px 19px;background:#000}
+#titlerow{display:none!important;/* title row removed: chat ko zyada space (ids JS ke liye DOM me hain) */
+#titlerow-old{display:flex;align-items:center;gap:10px;padding:10px 19px;background:#000}
 #titlebox{flex:1;min-width:0}
 #vidtitle{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vidsource{font-size:13px;color:var(--muted)}
-#fsbtn{background:transparent;color:#fff;padding:6px;display:flex}
+#fsbtn{position:absolute;right:12px;bottom:64px;z-index:12;background:rgba(0,0,0,.35);border-radius:10px;color:#fff;padding:6px;display:flex;transition:opacity .25s}
 /* bottom sheet */
 #side{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--sheet);border-radius:24px 24px 0 0;
 padding-bottom:env(safe-area-inset-bottom)}
@@ -65,7 +70,8 @@ padding-bottom:env(safe-area-inset-bottom)}
 #tabbar{display:flex;gap:4px;margin:8px 20px 0;background:var(--tabbar);border-radius:16px;padding:4px;height:50px;flex:none}
 #tabbar .tab{flex:1;background:transparent;color:var(--muted);border-radius:13px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;padding:4px;min-height:42px}
 #tabbar .tab.active{background:var(--activetab);color:var(--activetext)}
-#sidehead{display:flex;align-items:center;gap:10px;padding:12px 20px 10px;border-bottom:1px solid var(--divider)}
+#sidehead{display:none!important;/* Chat header row removed: chat ko zyada space (ids JS ke liye DOM me hain) */
+#sidehead-old{display:flex;align-items:center;gap:10px;padding:12px 20px 10px;border-bottom:1px solid var(--divider)}
 #sidehead b{font-size:19px;flex:1}
 #roomcode{border:1px solid var(--accent);background:var(--roompill);color:#c4b5fd;border-radius:999px;padding:4px 12px;font-size:13px}
 #sidehead button{background:transparent;min-width:44px;color:#fff;padding:6px;display:flex;align-items:center;justify-content:center}
@@ -161,7 +167,7 @@ body.fake-fs #playerwrap{flex:1;height:100%}
 /* writing / keyboard: chat video ko kabhi cover nahi karti (layout prompt) */
 body.writing header,body.writing #tabbar,body.writing #sidehead,body.writing #draghandle,
 body.writing #titlerow,body.writing #miniinfo,body.writing #controls,body.writing #centerctl,
-body.writing #seekbar{display:none!important}
+body.writing #seekbar,body.writing #fsbtn{display:none!important}
 /* portrait: video top par poori width 16:9, chat tabs wali jagah par */
 body.writing:not(.land) #playerwrap{height:min(56.25vw,calc(var(--vvh,100dvh) - 128px - env(safe-area-inset-top)))}
 body.writing:not(.land) #side{border-radius:0}
