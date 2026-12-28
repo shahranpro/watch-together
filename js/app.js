@@ -42,7 +42,7 @@ let joinedOnce=false,partnerSeen=0,partnerName='';
 async function startMqtt(){
   await derive();
   client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId,keepalive:30,reconnectPeriod:2000});
-  client.on('connect',()=>{client.subscribe(topic);statusEl.className='on';statusEl.setAttribute('aria-label','connected');
+  client.on('connect',()=>{client.subscribe(topic);client.subscribe(topic+'/recent',{qos:1});statusEl.className='on';statusEl.setAttribute('aria-label','connected');
     if(!joinedOnce){joinedOnce=true;pub({t:'join'})}
     pub({t:'state-req'});resendPending()});
   client.on('reconnect',()=>{statusEl.className='off';statusEl.setAttribute('aria-label','reconnecting')});
@@ -141,8 +141,11 @@ document.getElementById('fsbtn').onclick=()=>{
 /* Landscape chat open/close (portrait unaffected: class only styled in landscape) */
 let unread=0;const badge=document.getElementById('badge');
 document.getElementById('closechat').onclick=()=>document.body.classList.add('chat-closed');
-document.getElementById('chatFab').onclick=()=>{document.body.classList.remove('chat-closed');
-  unread=0;badge.style.display='none';scrollMsgs(true)};
+document.getElementById('chatFab').onclick=()=>{
+  if(document.body.classList.contains('chat-closed')){
+    document.body.classList.remove('chat-closed');
+    unread=0;badge.style.display='none';scrollMsgs(true);
+  }else{document.body.classList.add('chat-closed');msgEl.blur()}};
 
 /* Chat with localStorage history, ids, ack/resend */
 const storeKey='wtchat:'+room;
@@ -162,22 +165,25 @@ function sysMsg(t){const d=document.createElement('div');d.className='sys';d.tex
 function renderMsg(m){
   const wasNear=nearBottom();
   const wrap=document.createElement('div');wrap.className='msg'+(m.me?' me':'');wrap.dataset.id=m.id;
-  const av=document.createElement('div');av.className='avatar';
-  av.textContent=(m.from||'?').trim().charAt(0).toUpperCase()||'?';wrap.appendChild(av);
-  const body=document.createElement('div');body.className='msgbody';
-  const line1=document.createElement('div');line1.className='msgline1';
-  const nm=document.createElement('span');nm.className='msgname';nm.textContent=m.me?'You':(m.from||'Guest');
-  const tm=document.createElement('span');tm.className='msgtime';
-  tm.textContent=new Date(m.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const bubble=document.createElement('div');bubble.className='bubble';
+  if(!m.me){const nm=document.createElement('span');nm.className='msgname';
+    nm.textContent=m.from||'Guest';bubble.appendChild(nm)}
   const more=document.createElement('button');more.className='morebtn';more.textContent='⋯';
   more.setAttribute('aria-label','Message options');
   more.onclick=e=>{e.stopPropagation();toggleMoreMenu(wrap,m)};
-  line1.append(nm,tm,more);body.appendChild(line1);
+  bubble.appendChild(more);
   const tx=document.createElement('div');tx.className='msgtext';
   if(m.gif&&/^https:\/\//.test(m.gif)){const img=document.createElement('img');
     img.className='gifimg';img.src=m.gif;img.alt='GIF';img.loading='lazy';tx.appendChild(img)}
   if(m.text)tx.appendChild(document.createTextNode(m.text));
-  body.appendChild(tx);wrap.appendChild(body);msgsEl.appendChild(wrap);
+  bubble.appendChild(tx);
+  const meta=document.createElement('span');meta.className='msgmeta';
+  meta.appendChild(document.createTextNode(
+    new Date(m.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})));
+  if(m.me){const tk=document.createElement('span');tk.className='ticks';
+    tk.textContent=m.acked?'✓✓':'✓';meta.appendChild(tk)}
+  bubble.appendChild(meta);
+  wrap.appendChild(bubble);msgsEl.appendChild(wrap);
   if(m.me||wasNear)scrollMsgs(true);
   else document.getElementById('newmsg').style.display='block';
   if(!m.me&&document.body.classList.contains('chat-closed')&&document.body.classList.contains('land')){
@@ -212,7 +218,7 @@ function sendChat(){const v=msgEl.value.trim();if(!v)return;
   const m={id:clientId+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
            from:myName(),text:v,ts:Date.now(),me:true,acked:false};
   addMsg(m);pending.push(m);pub({t:'chat',id:m.id,text:v,ts:m.ts});
-  msgEl.value='';sendBtn.disabled=true;msgEl.style.height='auto';msgEl.focus()}
+  msgEl.value='';sendBtn.disabled=true;msgEl.style.height='auto'}
 sendBtn.onclick=sendChat;
 function resendPending(){pending.filter(m=>!m.acked)
   .forEach(m=>pub({t:'chat',id:m.id,text:m.text,gif:m.gif,ts:m.ts}))}
@@ -226,13 +232,16 @@ function showTyping(from){const el=document.getElementById('typing');
 async function onMessage(tp,payload){
   let o;try{o=await decryptStr(payload.toString())}catch(e){return}
   if(o.cid===clientId)return;
+  if(o.t==='recent'){mergeRecent(o);return}
   const wasOffline=!partnerSeen;partnerSeen=Date.now();partnerName=o.from||partnerName;
   if(o.t==='join'){sysMsg(o.from+' joined the room');pub({t:'here'})}
   else if(o.t==='here'&&wasOffline)sysMsg(o.from+' online hai');
   else if(o.t==='chat'){addMsg({id:o.id,from:o.from,text:o.text,gif:o.gif,ts:o.ts||Date.now(),me:false});
     pub({t:'ack',id:o.id})}
   else if(o.t==='ack'){const m=history.find(x=>x.id===o.id);
-    if(m&&!m.acked){m.acked=true;saveHistory()}}
+    if(m&&!m.acked){m.acked=true;saveHistory();
+      const el=msgsEl.querySelector('[data-id="'+CSS.escape(o.id)+'"] .ticks');
+      if(el)el.textContent='✓✓'}}
   else if(o.t==='typing')showTyping(o.from);
   else if(o.t==='video'){leader=false;
     document.getElementById('url').value='https://youtube.com/watch?v='+o.id;
@@ -333,7 +342,7 @@ function showCtl(keep){const w=document.getElementById('playerwrap');w.classList
     w.classList.add('hide-ctl')},3000)}
 document.getElementById('clicklayer').addEventListener('pointerdown',e=>{
   const w=document.getElementById('playerwrap');
-  if(document.body.classList.contains('kb-open')){msgEl.blur();return}
+  if(document.body.classList.contains('writing')){msgEl.blur();return}
   if(w.classList.contains('hide-ctl'))showCtl();
   else{w.classList.add('hide-ctl');clearTimeout(ctlTimer)}});
 document.getElementById('cback').onclick=e=>{e.stopPropagation();seekBy(-10);showCtl()};
@@ -366,6 +375,49 @@ document.getElementById('tab-recent').onclick=()=>setTab('recent');
 const recentKey='wtrecent:'+room;
 let recent=[];try{recent=JSON.parse(localStorage.getItem(recentKey)||'[]')}catch(e){}
 function saveRecent(){try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch(e){}}
+let recentRemoved=[];try{recentRemoved=JSON.parse(localStorage.getItem(recentKey+':removed')||'[]')}catch(e){}
+function saveRemoved(){try{localStorage.setItem(recentKey+':removed',JSON.stringify(recentRemoved))}catch(e){}}
+let lastRecentSig='';
+function recentSig(){return JSON.stringify({
+  items:recent.map(r=>({k:r.key,u:r.upd||0,f:!!r.favourite,w:r.watchedAt})),
+  removed:recentRemoved})}
+async function pubRecent(){
+  if(!client||!encKey||!topic)return;
+  const sig=recentSig();if(sig===lastRecentSig)return;lastRecentSig=sig;
+  const payload=await encryptObj({t:'recent',cid:clientId,from:myName(),
+    items:recent,removed:recentRemoved});
+  client.publish(topic+'/recent',payload,{retain:true,qos:1});
+}
+function mergeRecent(o){
+  let changed=false;
+  (o.removed||[]).forEach(rm=>{
+    const ex=recentRemoved.find(r=>r.key===rm.key);
+    if(!ex){recentRemoved.push(rm);changed=true}
+    else if(rm.ts>ex.ts){ex.ts=rm.ts;changed=true}
+  });
+  (o.items||[]).forEach(it=>{
+    const tomb=recentRemoved.find(r=>r.key===it.key);
+    if(tomb&&tomb.ts>=(it.upd||0))return;
+    const ex=recent.find(r=>r.key===it.key);
+    if(!ex){recent.push(it);changed=true}
+    else if((it.upd||0)>(ex.upd||0)){
+      const keepTitle=ex.title,keepPos=ex.position;
+      Object.assign(ex,it);
+      /* title/position farq par loop na bane: local values rakho agar title placeholder hai */
+      if(it.title==='YouTube video'&&keepTitle&&keepTitle!=='YouTube video')ex.title=keepTitle;
+      if((keepPos||0)>(ex.position||0))ex.position=keepPos;
+      changed=true}
+  });
+  const before=recent.length;
+  recent=recent.filter(r=>{const t=recentRemoved.find(x=>x.key===r.key);
+    return !(t&&t.ts>=(r.upd||0))});
+  if(recent.length!==before)changed=true;
+  recent.sort((a,b)=>b.watchedAt-a.watchedAt);
+  if(changed){saveRecent();saveRemoved();lastRecentSig=recentSig();
+    syncHeart();if(!recentPane.hidden)renderRecent()}
+}
+function tombstone(key){const ex=recentRemoved.find(r=>r.key===key);
+  if(ex)ex.ts=Date.now();else recentRemoved.push({key,ts:Date.now()});saveRemoved()}
 function currentKey(){return currentId?'yt:'+currentId:(currentSite?'site:'+currentSite:null)}
 function onVideoLoaded(type,id,url){
   const key=type==='yt'?'yt:'+id:'site:'+url;
@@ -373,13 +425,13 @@ function onVideoLoaded(type,id,url){
   if(!item){item={key,type,videoId:id||null,url:url||null,
     title:type==='yt'?'YouTube video':url,
     thumbnail:id?'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg':null,
-    duration:0,position:0,watchedAt:Date.now(),favourite:false};recent.unshift(item)}
-  else{item.watchedAt=Date.now();recent=[item,...recent.filter(r=>r!==item)]}
+    duration:0,position:0,watchedAt:Date.now(),upd:Date.now(),favourite:false};recent.unshift(item)}
+  else{item.watchedAt=Date.now();item.upd=Date.now();recent=[item,...recent.filter(r=>r!==item)]}
   /* max 50, never trim favourites */
   let nonFav=recent.filter(r=>!r.favourite);
   while(recent.length>50&&nonFav.length){const drop=nonFav[nonFav.length-1];
     recent=recent.filter(r=>r!==drop);nonFav=recent.filter(r=>!r.favourite)}
-  saveRecent();syncHeart();
+  saveRecent();syncHeart();pubRecent();
   document.getElementById('vidsource').textContent=type==='yt'?'YouTube':safeHost(url);
   document.getElementById('minisource').textContent=document.getElementById('vidsource').textContent;
   if(type==='site'){document.getElementById('vidtitle').textContent=url;
@@ -420,9 +472,9 @@ function renderRecent(){
     const heart=document.createElement('button');heart.setAttribute('aria-label','Favourite');
     heart.className=item.favourite?'fav':'';
     heart.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9z"/></svg>';
-    heart.onclick=e=>{e.stopPropagation();item.favourite=!item.favourite;saveRecent();renderRecent();syncHeart()};
+    heart.onclick=e=>{e.stopPropagation();item.favourite=!item.favourite;item.upd=Date.now();saveRecent();renderRecent();syncHeart();pubRecent()};
     const rm=document.createElement('button');rm.textContent='✕';rm.setAttribute('aria-label','Remove');
-    rm.onclick=e=>{e.stopPropagation();recent=recent.filter(r=>r!==item);saveRecent();renderRecent()};
+    rm.onclick=e=>{e.stopPropagation();tombstone(item.key);recent=recent.filter(r=>r!==item);saveRecent();renderRecent();pubRecent()};
     acts.append(heart,rm);
     card.append(th,info,acts);
     card.onclick=()=>resumeRecent(item);
@@ -438,7 +490,7 @@ function resumeRecent(item){
   setTab('chat');
 }
 document.getElementById('clearRecent').onclick=function(){
-  if(this.dataset.confirm){recent=recent.filter(r=>r.favourite);saveRecent();renderRecent();
+  if(this.dataset.confirm){recent.filter(r=>!r.favourite).forEach(r=>tombstone(r.key));recent=recent.filter(r=>r.favourite);saveRecent();renderRecent();pubRecent();
     this.textContent='Clear all';delete this.dataset.confirm}
   else{this.textContent='Pakka? Dobara dabao';this.dataset.confirm='1';
     setTimeout(()=>{this.textContent='Clear all';delete this.dataset.confirm},3000)}};
@@ -450,7 +502,7 @@ function syncHeart(){const item=recent.find(r=>r.key===currentKey());
 document.getElementById('heartbtn').onclick=e=>{e.stopPropagation();
   const item=recent.find(r=>r.key===currentKey());
   if(!item){toast('Pehle video chalao');return}
-  item.favourite=!item.favourite;saveRecent();syncHeart();showCtl()};
+  item.favourite=!item.favourite;item.upd=Date.now();saveRecent();syncHeart();pubRecent();showCtl()};
 
 /* ===== GIF (section 6): KLIPY, key user bharega ===== */
 const GIF_KEY='';
@@ -482,10 +534,10 @@ function sendGif(url){
   const m={id:clientId+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
            from:myName(),text:'',gif:url,ts:Date.now(),me:true,acked:false};
   addMsg(m);pending.push(m);pub({t:'chat',id:m.id,text:'',gif:url,ts:m.ts});
-  gifPicker.hidden=true;msgEl.focus();
+  gifPicker.hidden=true;
 }
-/* send tap par keyboard band na ho */
-sendBtn.addEventListener('pointerdown',e=>e.preventDefault());
+/* send tap: keyboard jaisa hai waisa rahe, focus kabhi wapas nahi (fix 2) */
+sendBtn.addEventListener('touchend',e=>{e.preventDefault();sendChat()},{passive:false});
 sendBtn.addEventListener('mousedown',e=>e.preventDefault());
 
 /* ===== Landscape detect: body.land (section 9) ===== */
@@ -495,47 +547,44 @@ function detectLand(){
   const phone=Math.min(screen.width,screen.height)<600;
   document.body.classList.toggle('land',land&&phone);
 }
-window.addEventListener('orientationchange',()=>{detectLand();fullH=null;scheduleKb()});
+window.addEventListener('orientationchange',()=>{detectLand();scheduleKbTimes()});
 if(screen.orientation&&screen.orientation.addEventListener)
-  screen.orientation.addEventListener('change',()=>{detectLand();fullH=null;scheduleKb()});
+  screen.orientation.addEventListener('change',()=>{detectLand();scheduleKbTimes()});
 detectLand();
 
-/* ===== Keyboard: ONE handler, no glitch (section 8) ===== */
-const KEYBOARD_MODE='exact_video';
-let fullH=null,kbRaf=null;
+/* ===== Keyboard: body.writing (fix 1) ===== */
+const isTouch=window.matchMedia&&matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+let kbRaf=null;
 function scheduleKb(){if(kbRaf)return;kbRaf=requestAnimationFrame(()=>{kbRaf=null;fitKeyboard()})}
+function scheduleKbTimes(){[0,120,350,600].forEach(t=>setTimeout(scheduleKb,t))}
 function fitKeyboard(){
   const vv=window.visualViewport;
   const shell=document.getElementById('shell');
-  const focused=document.activeElement===msgEl;
-  if(!focused&&fullH===null)fullH=window.innerHeight;
   const vvH=vv?vv.height:window.innerHeight;
-  const kb=fullH?Math.max(0,fullH-vvH):0;
   window.scrollTo(0,0);
+  shell.style.height=vvH+'px';
   shell.style.transform=vv?'translateY('+vv.offsetTop+'px)':'';
+  shell.style.setProperty('--vvh',vvH+'px');
+  document.getElementById('side').style.bottom='';
   const wasNear=nearBottom();
-  if(document.body.classList.contains('land')&&!document.body.classList.contains('drawer-open')){
-    shell.style.height=(fullH||window.innerHeight)+'px';
-    document.getElementById('side').style.bottom=kb+'px';
-  }else{
-    shell.style.height=vvH+'px';
-    document.getElementById('side').style.bottom='';
-  }
-  document.body.classList.toggle('kb-open',focused&&kb>60);
   if(wasNear)scrollMsgs(true);
 }
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize',scheduleKb);
   window.visualViewport.addEventListener('scroll',scheduleKb);
 }
-window.addEventListener('resize',()=>{if(document.activeElement!==msgEl)fullH=null;scheduleKb()});
-msgEl.addEventListener('focus',scheduleKb);
-msgEl.addEventListener('blur',()=>setTimeout(scheduleKb,50));
+window.addEventListener('resize',scheduleKb);
+msgEl.addEventListener('focus',()=>{
+  if(isTouch)document.body.classList.add('writing');
+  scheduleKbTimes()});
+msgEl.addEventListener('blur',()=>{
+  document.body.classList.remove('writing');
+  scheduleKbTimes()});
 /* empty message area tap = keyboard band, scroll se nahi */
 let msgsTapY=null;
 msgsEl.addEventListener('pointerdown',e=>{msgsTapY=e.clientY});
 msgsEl.addEventListener('pointerup',e=>{
   if(msgsTapY!==null&&Math.abs(e.clientY-msgsTapY)<8&&
-     e.target===msgsEl&&document.body.classList.contains('kb-open'))msgEl.blur();
+     e.target===msgsEl&&document.body.classList.contains('writing'))msgEl.blur();
   msgsTapY=null});
 fitKeyboard();
