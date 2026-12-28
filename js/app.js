@@ -328,23 +328,32 @@ function updatePlayerUI(){
   }else{timeEl.textContent='—';totEl.textContent='LIVE'}
   if(yt&&yt.getPlayerState){
     const playing=yt.getPlayerState()===YT.PlayerState.PLAYING;
-    document.getElementById('playpause').textContent=playing?'⏸':'▶';
-    document.getElementById('cplay').textContent=playing?'⏸':'▶';
+    document.getElementById('playpause').textContent=playing?'❚❚':'▶';
+    const cp=document.getElementById('cplay');
+    if(cp.dataset.playing!==String(playing)){cp.dataset.playing=String(playing);
+      cp.innerHTML=playing?PAUSE_SVG:PLAY_SVG}
     if(!playing)showCtl(true);
+    else if(!ctlTimer&&!document.getElementById('playerwrap').classList.contains('hide-ctl'))
+      showCtl(); /* playing shuru hua (remote/menu se bhi): auto-hide timer lazmi chalao */
   }
 }
 /* Center controls like WhatsApp player */
-let ctlTimer;
+const PAUSE_SVG='<svg viewBox="0 0 24 24" width="54" height="54" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>';
+const PLAY_SVG='<svg viewBox="0 0 24 24" width="54" height="54" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15c0 .8.9 1.3 1.6.9l12-7.5c.6-.4.6-1.4 0-1.8l-12-7.5c-.7-.4-1.6.1-1.6.9z"/></svg>';
+let ctlTimer=null;
+function hideCtl(){document.getElementById('playerwrap').classList.add('hide-ctl');
+  document.body.classList.add('ctl-hidden');clearTimeout(ctlTimer);ctlTimer=null}
 function showCtl(keep){const w=document.getElementById('playerwrap');w.classList.remove('hide-ctl');
-  clearTimeout(ctlTimer);
-  if(!keep)ctlTimer=setTimeout(()=>{if(!seekDragging&&
+  document.body.classList.remove('ctl-hidden');
+  clearTimeout(ctlTimer);ctlTimer=null;
+  if(!keep)ctlTimer=setTimeout(()=>{ctlTimer=null;if(!seekDragging&&
     !(yt&&yt.getPlayerState&&yt.getPlayerState()!==YT.PlayerState.PLAYING))
-    w.classList.add('hide-ctl')},3000)}
+    hideCtl()},3000)}
 document.getElementById('clicklayer').addEventListener('pointerdown',e=>{
   const w=document.getElementById('playerwrap');
   if(document.body.classList.contains('writing')){msgEl.blur();return}
   if(w.classList.contains('hide-ctl'))showCtl();
-  else{w.classList.add('hide-ctl');clearTimeout(ctlTimer)}});
+  else hideCtl()});
 document.getElementById('cback').onclick=e=>{e.stopPropagation();seekBy(-10);showCtl()};
 document.getElementById('cfwd').onclick=e=>{e.stopPropagation();seekBy(10);showCtl()};
 document.getElementById('cplay').onclick=e=>{e.stopPropagation();
