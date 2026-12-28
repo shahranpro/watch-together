@@ -290,3 +290,49 @@ Real device par **test nahi hua** (ye Shahran ko khud test karna hai):
 - Proper bari app (React/Next.js + apna Node server) tab sochna jab users
   bohat zyada hon ya Play Store par dalna ho; abhi ke use ke liye yehi halki
   web app sahi hai.
+
+## 15. Fix round (28 Dec 2026) — 6 fixes
+
+Source: `watch-together-fix-prompt.json`. `?v=5` → `?v=6`.
+
+1. **Keyboard / `body.writing`:** Purana `kb-open` mini-card system hata diya.
+   Touch device par `#msg` focus hote hi `body.writing` lagta hai. `#shell`
+   ki height dono orientations me `visualViewport.height` aur
+   `translateY(visualViewport.offsetTop)` hoti hai, taake input bar hamesha
+   keyboard ke bilkul upar rahe. Writing ke doran header, tabs, panel header,
+   drag handle, title row, mini info aur player controls hide ho jate hain.
+   Portrait me video chalta rehta hai, height
+   `min(150px, 32% of visible height)` (`--vvh` CSS variable se). Message
+   list `flex:1; min-height:0` hai. Focus, blur aur rotation ke baad
+   0/120/350/600 ms par dobara calculate hota hai (iOS size dair se batata hai).
+2. **Send par keyboard wapas nahi khulta:** `sendChat()` aur `sendGif()` ab
+   kabhi `msgEl.focus()` nahi karte. Send button par `touchend` aur
+   `mousedown` par `preventDefault()` hai aur message `touchend` se bhejta
+   hai — keyboard khula hai to khula rehta hai, band hai to band rehta hai.
+3. **Landscape chat band bhi hota hai:** `#chatFab` ab `body.chat-closed`
+   dono taraf toggle karta hai aur header se upar (z-index 45) rehta hai.
+   Band karne par `#msg` blur hota hai; kholne par unread badge clear aur
+   last message par scroll. Panel width `clamp(260px,40vw,360px)`; header,
+   controls, seek bar aur title row panel ke neeche nahi jate (right offset).
+4. **WhatsApp bubbles:** Meri messages right par purple bubble, guest ki left
+   par dark grey bubble naam ke sath. Avatar nahi, bubble max-width 80%.
+   Time bubble ke andar bottom-right; meri message par ✓ (sent) aur ack aane
+   par ✓✓ (delivered) — ack par DOM me tick update hota hai. ⋯ menu
+   (Copy / Delete for me) waisa hi hai.
+5. **Shared Recently Watched:** List ab dono ko dikhti hai. `{t:'recent',
+   items, removed}` AES-GCM encrypted hokar `topic + '/recent'` par
+   `retain:true, qos:1` se jata hai; connect par usi topic ko subscribe
+   karte hain, is liye baad me join karne wale ko bhi list mil jati hai.
+   Merge item `key` se hota hai, naya `upd` timestamp jeet-ta hai. Delete /
+   Clear all par tombstone (`removed`, localStorage `wtrecent:<room>:removed`)
+   banta hai taake deleted item wapas na aaye. Publish sirf asal change par
+   hota hai (signature check; title/position ke farq par publish nahi, is
+   liye endless loop nahi banta). `recent` messages presence
+   (online/offline) logic se pehle handle hote hain.
+6. **`[hidden]` fix:** `[hidden]{display:none!important}` — "Clear all" ab
+   Chat tab par nahi dikhta.
+
+**Test:** `node --check js/app.js` OK. Real iPhone par test nahi hua —
+keyboard dono orientations me, send khule/band keyboard ke sath, landscape
+chat 5 dafa kholna/band karna, aur do phones par bubbles + shared Recently
+Watched Shahran ko khud check karna hai.
