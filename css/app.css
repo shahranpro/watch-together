@@ -118,21 +118,33 @@ min-width:32px;min-height:32px;padding:0;font-size:16px;line-height:1}
 #minitime{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 #minibar{flex:1;height:3px;background:#3a3b3e;border-radius:2px;overflow:hidden;display:block}
 #minifill{display:block;height:100%;width:0;background:var(--accent)}
-/* landscape phones: body.land (section 9) */
+/* landscape phones: side-by-side, chat kabhi video par nahi (layout prompt) */
 body.land #main{flex-direction:row}
-body.land #stage{flex:1;min-width:0;height:100%}
+body.land #stage{flex:1;min-width:0;height:100%;position:relative}
 body.land #playerwrap{flex:1;height:100%;width:100%}
-body.land #titlerow{position:absolute;left:0;bottom:34px;z-index:10;background:transparent;max-width:55%}
-body.land #fsbtn{position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:14px;z-index:37}
-body.land #chatFab{display:flex;position:fixed;top:calc(10px + env(safe-area-inset-top));
-right:calc(6px + env(safe-area-inset-right));z-index:45;background:transparent;color:#fff;padding:8px}
-body.land.chat-closed #fabfill{display:none}
-body.land #side{position:absolute;top:0;bottom:0;right:calc(56px + env(safe-area-inset-right));
-width:clamp(260px,40vw,360px);z-index:30;background:rgba(10,8,12,.72);
-backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:0;
-transition:transform .3s cubic-bezier(.32,.72,0,1)}
-body.land.chat-closed #side{transform:translateX(calc(100% + 70px))}
+body.land #side{position:static;flex:none;width:clamp(250px,34vw,330px);height:100%;
+  background:var(--sheet);border-radius:0;transform:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+body.land.chat-closed #side{display:none}
 body.land #draghandle{display:none}
+body.land #sidehead{display:none}
+body.land #tabbar{height:40px;margin:8px 12px 0}
+body.land #tabbar .tab{min-height:32px;font-size:13px;white-space:nowrap;padding:2px 4px}
+body.land #tabbar .tab svg{display:none}
+body.land #msgs{padding:8px 12px}
+body.land #chatbar{padding:8px 12px 10px}
+/* toggle: video area ke top-right corner par */
+body.land #chatFab{display:flex;position:absolute;top:calc(8px + env(safe-area-inset-top));z-index:45;
+  right:calc(clamp(250px,34vw,330px) + 8px);background:rgba(0,0,0,.35);color:#fff;padding:8px;border-radius:10px}
+body.land.chat-closed #chatFab{right:calc(8px + env(safe-area-inset-right))}
+body.land.chat-closed #fabfill{display:none}
+/* header sirf video area ke upar, toggle/panel se door */
+body.land header{right:calc(clamp(250px,34vw,330px) + 56px)}
+body.land.chat-closed header{right:56px}
+/* title block hide (heart se takrata tha); fullscreen video ke bottom-right, seek ke upar */
+body.land #titlebox{display:none}
+body.land #titlerow{position:absolute;right:10px;bottom:30px;z-index:12;background:transparent;padding:0}
+body.land #fsbtn{background:rgba(0,0,0,.35);border-radius:10px}
 /* desktop landscape */
 @media (min-width:768px) and (min-height:601px){
   body:not(.land) #main{flex-direction:row}
@@ -146,17 +158,22 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 body.fake-fs #playerwrap{flex:1;height:100%}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-
-/* landscape: header/controls/seek/title panel ke neeche na jayein (fix 3) */
-body.land:not(.chat-closed) header{right:calc(clamp(260px,40vw,360px) + 56px + env(safe-area-inset-right))}
-body.land:not(.chat-closed) #controls{right:calc(clamp(260px,40vw,360px) + 75px)}
-body.land:not(.chat-closed) #seekbar{right:calc(clamp(260px,40vw,360px) + 75px)}
-body.land:not(.chat-closed) #titlerow{max-width:calc(100% - clamp(260px,40vw,360px) - 70px)}
-/* writing / keyboard (fix 1): shell = visualViewport, sab extra hide */
+/* writing / keyboard: chat video ko kabhi cover nahi karti (layout prompt) */
 body.writing header,body.writing #tabbar,body.writing #sidehead,body.writing #draghandle,
 body.writing #titlerow,body.writing #miniinfo,body.writing #controls,body.writing #centerctl,
 body.writing #seekbar{display:none!important}
-body.writing:not(.land) #playerwrap{height:min(150px,calc(var(--vvh,100dvh)*0.32))}
-body.writing #msgs{flex:1;min-height:0}
-body.writing #chatbar{padding-bottom:8px}
-body.writing.land #side{bottom:0}
+/* portrait: video top par poori width 16:9, chat tabs wali jagah par */
+body.writing:not(.land) #playerwrap{height:min(56.25vw,calc(var(--vvh,100dvh) - 128px - env(safe-area-inset-top)))}
+body.writing:not(.land) #side{border-radius:0}
+body.writing #msgs{flex:1;min-height:0;padding-top:6px}
+body.writing .msg{padding:2px 0}
+body.writing .bubble{padding:5px 9px 4px}
+body.writing .msgmeta{margin-top:2px}
+body.writing .morebtn{display:none}
+body.writing #typing{height:0}
+body.writing #chatbar{padding:6px 12px 8px;align-items:center}
+body.writing #msg{height:40px;min-height:40px;padding:9px 16px}
+body.writing #gifbtn{width:40px;height:40px}
+body.writing #sendbtn{width:40px;height:40px}
+/* landscape typing: shell visualViewport jitna, video left uncovered, chat right */
+body.writing.land #chatFab{display:none}
