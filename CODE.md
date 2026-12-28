@@ -359,3 +359,43 @@ Prompt: `watch-together-layout-prompt.json`. Sirf CSS + `?v=6` → `?v=7`; JS, I
 
 ### Testing
 Code level: `node --check` OK. Real iPhone par test nahi hua — Shahran ko check karna hai: portrait keyboard me poori video + typed text, chhota phone 375x667, landscape 812x375 overlap/chat toggle, rotate par video reload na ho, side menu pehle jaisa.
+
+## 17. Controls auto-hide + title/Chat header remove (28 Dec 2026)
+
+Shahran ke screenshots par 4 changes; baqi sab (side menu, sync, encryption,
+WhatsApp chat, layout) nahi chhera. `?v=7` → `?v=8`.
+
+1. **Auto-hide fix:** Pehle masla ye tha ke auto-hide timer sirf `showCtl()`
+   call par chalta tha — video menu/remote se play ho to timer kabhi start
+   hi nahi hota tha, controls video par rukay rehte thay. Ab
+   `updatePlayerUI()` (har 500ms) dekhta hai: video playing hai, controls
+   visible hain aur timer nahi chal raha, to `showCtl()` se 3 second ka
+   timer lazmi start kar deta hai. 3 second baad sab overlay gayab:
+   header (☰ menu, "Watch Together", green/red dot — `body.ctl-hidden`
+   class se, kyunke header playerwrap ke bahar hai), center ±10/play,
+   heart, times, seek bar aur fullscreen button. Video par tap = controls
+   wapas + naya 3s timer; dobara tap = foran hide. Paused ho to controls
+   hamesha visible rehte hain (`showCtl(true)`), seek drag ke doran bhi
+   hide nahi hote.
+2. **Video name row remove:** Video ke neeche title + "YouTube" source wali
+   row (`#titlerow`) `display:none` kar di — chat ko zyada space mili.
+   Element IDs (`vidtitle`, `vidsource`) JS ke liye DOM me rakhe hain.
+   Fullscreen button (`#fsbtn`) title row se nikaal kar video ke
+   bottom-right par laga diya, seek bar ke upar; controls ke sath
+   auto-hide/show hota hai. Portrait aur landscape dono me.
+3. **Chat header row remove:** "Chat" label, `#roomcode` pill aur share
+   icon wali row (`#sidehead`) portrait me bhi `display:none` (landscape
+   me pehle se hidden thi) — chat ko zyada space. Tabs (Chat / Recently
+   Watched) waisay hi hain. IDs DOM me rakhe hain; room code aur share
+   side menu (☰) me pehle se mojood hain. "Clear all" button sidehead se
+   nikaal kar Recently Watched pane ke upar laga diya taake wo feature
+   khatam na ho (sirf Recently tab par dikhta hai).
+4. **Center pause/play icon:** Neela emoji ⏸️ hata diya. Ab plain white
+   SVG icon hai (pause = do white bars, play = white triangle), ±10 aur
+   baqi icons nahi chhere. JS `PAUSE_SVG`/`PLAY_SVG` se state ke hisaab
+   se badalta hai, sirf state change par (har 500ms DOM nahi likhta).
+
+**Test:** `node --check` OK, saare IDs mojood, ⏸ emoji kahin nahi.
+Real iPhone par test nahi hua — Shahran ko check karna hai: video play
+hone ke ~3 second baad controls gayab, tap par wapas, pause par visible,
+fullscreen button video par, chat ko mili extra space.
