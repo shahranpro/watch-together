@@ -399,3 +399,48 @@ WhatsApp chat, layout) nahi chhera. `?v=7` → `?v=8`.
 Real iPhone par test nahi hua — Shahran ko check karna hai: video play
 hone ke ~3 second baad controls gayab, tap par wapas, pause par visible,
 fullscreen button video par, chat ko mili extra space.
+
+## Update — 31 Dec 2026: Direct mp4/video link support (v=11, SW wt-v3)
+
+Shahran ne option 2 choose kiya: YouTube ke sath direct video file link
+bhi chale.
+
+**Kya change hua:**
+1. **Naya `<video id="fileplayer">`** `index.html` me `#player` ke baad,
+   `hidden` default. CSS: absolute inset 0, `object-fit:contain`, black
+   background. Sirf direct link par show hota hai; YouTube par iframe
+   player waisa hi hai. Saare purane element IDs barqarar.
+2. **Link pehchan (`isDirectVideo`):** URL pathname `.mp4/.webm/.mov/
+   .m4v/.m3u8` par khatam ho to direct file. `.m3u8` Safari/iPhone par
+   native chalta hai; baqi browsers ke liye hls.js CDN se lazy-load
+   hota hai sirf zaroorat par. Movie-site ki page link (maslan
+   multimovies wali) direct file nahi hoti — wo purani site-iframe
+   wali raah par jayegi aur aam tor par nahi chalegi.
+3. **Unified media helpers:** `hasMedia/curTime/curDur/curPlaying/
+   curSeek/curPlay/curPause/pubPlayPause` — controls, seek bar, ±10s,
+   center play/pause, time display, auto-hide timer aur 5s leader sync
+   ab dono players (YouTube + file) par ek hi code se chalte hain.
+   Fullscreen pehle se wrapper par tha, file par bhi kaam karta hai.
+4. **Sync messages:** naya `{t:'file',u,time,playing}`; `play/pause/
+   sync/state` me `file` field add (purane YouTube messages compatible,
+   `id` null hota hai file mode me). Remote command echo suppression
+   file ke liye `fileSuppress` flag se — apna play/pause publish nahi
+   hota jab remote se aaya ho. Join/state-req par file bhi milti hai,
+   position ke sath. Drift >2s par seek, leader-only sync barqarar.
+5. **Autoplay block:** file play reject ho to wahi "Tap to play"
+   button. Loading/Buffering overlay file events (`waiting/playing`)
+   se; galat link par overlay: "Ye video link nahi chala — direct mp4
+   link check karo".
+6. **Recently Watched:** type `'file'`, key `file:<url>`, title file
+   name se, meta me "Video file · host", position/duration 5s saver
+   se, resume par wahi position + partner ko `{t:'file'}` publish.
+   Shared recent (retained topic) me bhi jata hai.
+7. **Version bump:** `?v=10` → `?v=11` (css+js), SW cache `wt-v2` →
+   `wt-v3`. Menu placeholder: "YouTube ya mp4 video link paste karo".
+
+**Test:** `node --check js/app.js` OK, CSS braces balanced (158/158).
+Real phone par test bacha hai: dono phones par mp4 play/pause/seek
+sync, tap-to-play jab autoplay block ho, m3u8 iPhone/Android par,
+Recently Watched se mp4 resume, aur koi aisi mp4 link jo CORS/hotlink
+block kare (server mana kare to video nahi chalegi — ye app ki ghalti
+nahi hogi).

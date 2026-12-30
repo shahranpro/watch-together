@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Watch Together</title>
-<link rel="stylesheet" href="css/app.css?v=10"></head><body>
+<link rel="stylesheet" href="css/app.css?v=11"></head><body>
 <div id="shell">
 <header>
   <button class="sec" id="menubtn" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -19,7 +19,7 @@
   <div id="drawerhead"><b>Menu</b><button class="sec" id="closedrawer" aria-label="Close menu">✕</button></div>
   <label>Room ID</label><div id="roomid"></div>
   <label>Your name</label><input id="name" placeholder="Your name" aria-label="Your name">
-  <label>Video link</label><input id="url" placeholder="YouTube / website link paste karo" aria-label="Video link">
+  <label>Video link</label><input id="url" placeholder="YouTube ya mp4 video link paste karo" aria-label="Video link">
   <button id="playbtn" aria-label="Play">Play</button>
   <button class="sec" id="sharebtn" aria-label="Share link">Share link</button>
 </div>
@@ -28,6 +28,7 @@
   <div id="stage">
     <div id="playerwrap">
       <div id="player"></div>
+      <video id="fileplayer" playsinline preload="metadata" hidden></video>
       <div id="overlay"></div>
       <button id="tapplay">▶ Tap to play</button>
       <div id="clicklayer"></div>
@@ -83,4 +84,4 @@
 <div id="toast"></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="js/app.js?v=10"></script></body></html>
+<script src="js/app.js?v=11"></script></body></html>

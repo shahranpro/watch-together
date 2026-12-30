@@ -36,6 +36,7 @@ header>*{pointer-events:auto}
 #stage{display:flex;flex-direction:column;min-height:0;flex:none;background:#000}
 #playerwrap{position:relative;width:100%;height:clamp(200px,31dvh,300px);background:#000;flex:none;overflow:hidden}
 #player,#player iframe{width:100%;height:100%;border:0;display:block}
+#fileplayer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}
 #overlay{pointer-events:none;position:absolute;left:50%;top:64px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:999px;color:#fff;font-size:14px;display:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;z-index:12}
 #tapplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;padding:14px 28px;border-radius:999px;font-size:17px;z-index:13}
 #clicklayer{position:absolute;inset:0;z-index:5;background:transparent}
